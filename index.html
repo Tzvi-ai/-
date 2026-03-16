@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        body {
+            margin: 0;
+        }
+
+        #watchO {
+            border-radius: 300px;
+            width: 300px;
+            height: 300px;
+            max-height: 300px;
+            border: solid 10px black;
+            background-color: darkcyan;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin: auto;
+        }
+
+        .circ {
+            width: 300px;
+            height: 300px;
+            border-radius: 300px;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        #centerP {
+            border-radius: 30px;
+            width: 30px;
+            height: 30px;
+            background-color: red;
+        }
+
+        .hand {
+            background: blue;
+            border-radius: 10px;
+            margin: 12px auto;
+        }
+
+        #circSec>.hand {
+            width: 5px;
+            height: 120px;
+        }
+
+        #circMin>.hand {
+            width: 10px;
+            height: 120px;
+        }
+
+        #circHo>.hand {
+            width: 10px;
+            height: 70px;
+            margin-top: 60px;
+        }
+
+        #cont {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .timeZ {
+            width: 10px;
+            height: 120px;
+            margin: 12px auto;
+            border-radius: 10px;
+            background: blue;
+        }
+
+        .timeZ:hover {
+            background: rgba(255, 255, 0, 0.6);
+        }
+
+        #taskPage {
+            background: rgba(128, 128, 128, 0.852);
+            width: 380px;
+            height: 94vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 20px;
+        }
+
+        #addTask {
+            background: green;
+            width: 70px;
+            border-radius: 30px;
+        }
+
+        #taskList {
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 10px;
+            text-align: center;
+        }
+        .taskTime {
+            border-radius: 20px;
+            padding: 10px;
+        }
+
+        .tasks {
+            display: flex;
+            gap: 30px;
+            border: 5px solid;
+            border-radius: 20px;
+            padding: 20px;
+            justify-content: space-around;
+            align-items: center;
+            max-width: 250px;
+            flex-wrap: wrap;
+        }
+        p {
+            min-width: 300px;
+            /* max-width: 100px; */
+            word-wrap: break-word;
+        }
+        .btnRec {
+            background-color: rgba(255, 166, 0, 0.226);
+            margin-top: 300px;
+            border: 0;
+            border-radius: 20px;
+            padding: 10px;
+
+        }
+    </style>
+</head>
+
+<body>
+    <div id="cont">
+        <div class="circ" id="watchO">
+            <div id="centerP"></div>
+            <div class="circ" id="circMin">
+                <div class="hand"></div>
+            </div>
+            <div class="circ" id="circHo">
+                <div class="hand"></div>
+            </div>
+            <div class="circ" id="circSec">
+                <div class="hand"></div>
+            </div>
+        </div>
+
+        <div id="taskPage">
+            <button  id="addTask">+</button>
+            <div id="taskList"></div>
+        </div>
+    </div>
+    
+
+    <audio src="phone_ring.wav" id="beep"></audio>
+
+    <script>
+        const circMin = document.querySelector("#circMin")
+        const circHo = document.querySelector("#circHo")
+        const circSec = document.querySelector("#circSec")
+        const watchO = document.querySelector("#watchO")
+        const addTask = document.querySelector("#addTask")
+        const taskPage = document.querySelector("#taskList")
+        const beep = document.getElementById("beep");
+
+
+        const keys = Object.keys(localStorage);
+        console.log(keys);
+
+        if (keys.length != 0) {
+            const btn = document.createElement("button")
+            btn.className="btnRec"
+            btn.innerHTML = "?לשחזר משימות קודמות"
+
+            setTimeout(()=>{
+                btn.remove()
+                localStorage.clear()
+            },200000)
+
+            taskPage.append(btn)
+
+            btn.addEventListener("click", () => {
+
+                for (let i = localStorage.length - 1; i != -1; i--) {
+                    addT(keys[i], localStorage.getItem(keys[i]))
+                }
+                btn.remove()
+            })
+        }
+
+        function addT(task, time) {
+            console.log(task, time);
+            const newDiv = document.createElement("div")
+            newDiv.className = 'tasks'
+            newDiv.innerHTML = '<p>'+task+'</p>' + `<input type="time" class="taskTime" value="${time}"><button style="background: red">Delete</button>`
+            taskPage.append(newDiv)
+
+            let id = null
+            
+            newDiv.querySelector("input").addEventListener("change", ()=>{
+                // updateTime()
+                
+                localStorage.setItem(task, newDiv.querySelector("input").value)
+                if (id) clearTimeout(id)
+                id = setTimeout(() => {
+                    beep.play()
+                    console.log("קרה");
+                    localStorage.removeItem(task)
+                    newDiv.style.color="red"
+                    setTimeout(()=> newDiv.remove(),6000)
+                    
+                }, getTimerTime(newDiv.querySelector("input").value))
+            })
+            newDiv.querySelector("button").addEventListener("click", ()=>{
+                    newDiv.remove()
+                    clearTimeout(id)
+                    localStorage.removeItem(task)
+                })
+            if (time && time!='0')
+                newDiv.querySelector("input").dispatchEvent(new Event('change'))
+        }
+
+        function clickOn() {
+            if (document.querySelector("#taskList>input")) return
+            const newInp = document.createElement("input")
+            taskPage.append(newInp)
+            newInp.focus()
+            newInp.addEventListener("keydown", (e) => {
+                if (e.key == "Enter") {
+                    if (newInp.value != "") {
+                        newInp.remove()
+                        localStorage.setItem(newInp.value, "0")
+                        addT(newInp.value, 0)
+                    }
+                }
+            })
+        }
+
+        function getTimerTime(need) {
+            needH = need[0] + need[1]
+            needM = need[3] + need[4]
+            let now = new Date();
+            let nowH = now.getHours()
+            let nowM = now.getMinutes()
+            let x = (needH - nowH) * 3600 + ((needM - nowM) * 60)
+            if (x > 0) return (x - now.getSeconds()) * 1000
+            return 1000 * (x + 24 * 3600 - now.getSeconds())
+        }
+
+        function timeUpdate() {
+            let now = new Date();
+            sec = now.getSeconds()
+            minuts = now.getMinutes()
+            hours = now.getHours()
+            circSec.style.rotate = `${sec * 6}deg`
+            circMin.style.rotate = `${minuts * 6 + sec * 0.1}deg`
+            circHo.style.rotate = `${hours * 30 + minuts / 2}deg`
+            secEnim = sec * 6
+        }
+
+        let secEnim = 0
+        timeUpdate()
+        setInterval(timeUpdate, 1000)
+        setInterval(() => {
+            secEnim += 0.15
+            circSec.style.rotate = `${secEnim}deg`
+        }, 25);
+
+        addTask.addEventListener("click", clickOn)
+    </script>
+</body>
+
+</html>
